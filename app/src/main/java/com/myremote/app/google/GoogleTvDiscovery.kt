@@ -119,13 +119,7 @@ class NsdGoogleTvDiscovery(context: Context) : GoogleTvDiscovery {
                 @Suppress("DEPRECATION")
                 val addresses = if (Build.VERSION.SDK_INT >= 34) serviceInfo.hostAddresses else
                     listOfNotNull(serviceInfo.host)
-                @Suppress("DEPRECATION")
-                val host = if (Build.VERSION.SDK_INT >= 36) {
-                    serviceInfo.hostname?.trimEnd('.')?.let { name ->
-                        if (name.endsWith(".local", ignoreCase = true)) name else "$name.local"
-                    }
-                } else null
-                val endpoint = host ?: addresses.firstOrNull()?.hostAddress
+                val endpoint = addresses.firstOrNull()?.hostAddress
                 finish(endpoint?.let {
                     GoogleTvDevice(serviceInfo.serviceName, it, serviceInfo.port, addresses, network = if (Build.VERSION.SDK_INT >= 33) serviceInfo.network else null)
                 })
