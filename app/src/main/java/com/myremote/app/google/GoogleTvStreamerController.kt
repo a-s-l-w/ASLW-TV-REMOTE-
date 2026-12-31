@@ -177,7 +177,7 @@ class GoogleTvStreamerController(context: Context) : StreamerController, AutoClo
         }
     }
 
-    override fun reconnectAfterWake() {
+    fun reconnectAfterWake() {
         if (_state.value in setOf(ConnectionState.CONNECTED, ConnectionState.CONNECTING,
                 ConnectionState.PAIRING, ConnectionState.WAITING_FOR_CODE)) return
         if (store.saved() != null) connectStored()
