@@ -1,50 +1,17 @@
 # VS TV Remote
 
-Native Android app project by **Veneruso Studio** for controlling Google TV / Android TV from a phone.
+Native Android remote for Google TV / Android TV, by Veneruso Studio.
 
-## Current development status
+## Features in this build
+- Discovers Android TV Remote v2 devices over mDNS (`_androidtvremote2._tcp.`).
+- Manual IP pairing.
+- Six-character TV PIN pairing over TLS with a client certificate stored in Android Keystore.
+- Pinned TLS identity for subsequent remote sessions.
+- D-pad, OK, Back, Home, Play/Pause, volume and reconnect controls.
+- Phone text field that sends supported characters as Android key events to the currently focused TV text field.
 
-**Version:** 0.1.0 development scaffold
+## Build and testing
+The project builds a debug APK through GitHub Actions. Pairing and command behavior still need to be tested on the physical Saba Google TV; protocol implementation is adapted from CouchPilot (Apache-2.0), and no physical-device compatibility claim is made until that test succeeds.
 
-Implemented in this first source commit:
-- Android Studio / Kotlin / Jetpack Compose project structure.
-- mDNS discovery for the `_androidtvremote2._tcp.` service.
-- Initial device list UI.
-- GitHub Actions workflow to compile a debug APK and publish it as a workflow artifact.
-
-Not implemented yet:
-- Android TV Remote v2 TLS pairing.
-- Remote command channel and D-pad/media/volume controls.
-- Phone keyboard text injection.
-- Persistent pairing and automatic reconnect.
-- Manual-IP connection and VPN diagnostics.
-
-The current app is therefore a development scaffold, **not yet a usable TV remote**. Do not treat the debug APK as a completed product.
-
-## Build
-
-GitHub Actions runs on pushes to `main` and can also be started manually from the Actions tab. A successful run publishes `VS-TV-Remote-debug` as a downloadable workflow artifact.
-
-Local build (JDK 17, Android SDK 35, Gradle 8.9):
-
-```bash
-gradle assembleDebug
-```
-
-APK output: `app/build/outputs/apk/debug/app-debug.apk`.
-
-## Compatibility and testing
-
-The target TV is a Saba Google TV with Android TV Remote Service reported as version `7.1.1035172387`. This version alone does not establish that pairing or all protocol features work. Pairing, control, and text input must be tested on the physical TV.
-
-## Planned implementation order
-
-1. Complete and test Android TV Remote v2 pairing (TLS, certificate and PIN flow).
-2. Implement the persistent remote session and key commands.
-3. Implement live phone-keyboard input for focused TV text fields.
-4. Add manual IP connection, saved devices, reconnect, and VPN/LAN diagnostics.
-5. Produce and test a release APK.
-
-## Third-party code
-
-No third-party application source code is included in this initial scaffold.
+## Third-party notices
+The Google TV Remote v2 adapter is adapted from [CouchPilot](https://github.com/tzvika-por/CouchPilot), licensed under Apache License 2.0. See `LICENSE-THIRD-PARTY.md`.
