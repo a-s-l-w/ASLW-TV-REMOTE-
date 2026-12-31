@@ -235,6 +235,32 @@ class GoogleTvStreamerController(context: Context) : StreamerController, AutoClo
         inject(KeyMapping.androidCode(key), pressKind == PressKind.LONG)
     }
 
+    /** Sends basic text as Android key events to the currently focused TV field. */
+    suspend fun sendText(text: String) {
+        for (character in text) {
+            val code = when (character) {
+                in 'a'..'z' -> 29 + (character - 'a')
+                in 'A'..'Z' -> 29 + (character.lowercaseChar() - 'a')
+                in '0'..'9' -> 7 + (character - '0')
+                ' ' -> 62
+                '\n' -> 66
+                '.' -> 56
+                ',' -> 55
+                '-' -> 69
+                '_' -> 69
+                '@' -> 77
+                ':' -> 74
+                '/' -> 76
+                else -> null
+            }
+            if (code != null) inject(code, false)
+        }
+    }
+
+    suspend fun sendBackspace() = inject(67, false)
+    suspend fun sendVolumeUp() = inject(24, false)
+    suspend fun sendVolumeDown() = inject(25, false)
+
     override suspend fun powerOn() = inject(224, false) // WAKEUP; wake from full power-off remains unproven.
     override suspend fun powerOff() = inject(223, false) // SLEEP.
 
