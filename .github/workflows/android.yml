@@ -5,7 +5,7 @@ on:
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,3 +24,14 @@ jobs:
           name: VS-Remote-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish test release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk VS-Remote.apk
+          tag="test-0.3.0-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" VS-Remote.apk --target "$SHA" --prerelease \
+            --title "VS Remote 0.3.0 (prova $GITHUB_RUN_NUMBER)" \
+            --notes "Versione di prova, non ancora provata su apparecchi veri."
