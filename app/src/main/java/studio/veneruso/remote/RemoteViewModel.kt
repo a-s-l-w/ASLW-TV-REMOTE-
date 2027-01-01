@@ -35,6 +35,9 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
     var pairing by mutableStateOf<GoogleTvPairing?>(null); private set
     var message by mutableStateOf<String?>(null); private set
     var busy by mutableStateOf(false); private set
+    /** Confirms that an infrared signal left the app; infrared has no reply from the TV. */
+    var sent by mutableStateOf<String?>(null); private set
+    private var sentCount = 0
 
     private val discovery = Discovery(app) { name, host -> found = found + (host to name) }
 
@@ -103,11 +106,13 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         discovery.stop()
         selected = device
         message = null
+        sent = null
     }
 
     fun back() {
         selected = null
         message = null
+        sent = null
         viewModelScope.launch(io) { closeDriver() }
     }
 
@@ -119,7 +124,12 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     fun press(key: Key) {
         val device = selected ?: return
-        execute { withContext(io) { use(device) { it.send(key) } } }
+        val infrared = device.type == DeviceType.IR_SAMSUNG || device.type == DeviceType.IR_LG
+        sent = null
+        execute {
+            withContext(io) { use(device) { it.send(key) } }
+            if (infrared) sent = "Segnale infrarosso inviato (${++sentCount})"
+        }
     }
 
     fun type(text: String) {
@@ -152,7 +162,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         return when (device.type) {
             DeviceType.GOOGLE_TV -> connectGoogleTv(device.host, device.pin)
             DeviceType.ROKU -> RokuDriver(device.host)
-            DeviceType.IR_SAMSUNG -> IrDriver(IrProfiles.samsung, Nec::samsung, transmitter)
+            DeviceType.IR_SAMSUNG -> IrDriver(IrProfiles.samsung, Nec::samsungRepeated, transmitter)
             DeviceType.IR_LG -> IrDriver(IrProfiles.lg, Nec::lg, transmitter)
         }
     }

@@ -22,14 +22,17 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     val model: RemoteViewModel = viewModel()
-                    Column(
-                        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
+                    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 18.dp)) {
                         model.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        model.sent?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
                         if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                        val device = model.selected
-                        if (device == null) Devices(model) else Remote(model, device)
+                        Column(
+                            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            val device = model.selected
+                            if (device == null) Devices(model) else Remote(model, device)
+                        }
                     }
                 }
             }

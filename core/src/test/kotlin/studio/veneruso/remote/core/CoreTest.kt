@@ -28,6 +28,12 @@ class CoreTest {
         assertEquals(listOf(0x07, 0x07, 0x02, 0xFD), decode(sent))
     }
 
+    @Test fun samsungFrameIsSentTwice() {
+        val twice = Nec.samsungRepeated(0x02)
+        assertEquals(135, twice.size)
+        assertEquals(twice.take(67), twice.takeLast(67))
+    }
+
     @Test fun lgDigitFrame() {
         assertEquals(listOf(0x04, 0xFB, 0x13, 0xEC), decode(Nec.lg(IrProfiles.lg.getValue(Key.NUM_3))))
     }

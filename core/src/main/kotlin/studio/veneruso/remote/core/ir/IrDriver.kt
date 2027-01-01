@@ -17,6 +17,12 @@ object Nec {
     /** Samsung32 differs from NEC in the header and repeats the address. */
     fun samsung(command: Int) = frame(4500, intArrayOf(0x07, 0x07, command, command xor 0xFF))
 
+    /** Samsung remotes send the whole frame again for each press; some TVs require it. */
+    fun samsungRepeated(command: Int): IntArray {
+        val once = samsung(command)
+        return once + 46_000 + once
+    }
+
     private fun frame(headerMark: Int, bytes: IntArray): IntArray {
         val out = ArrayList<Int>(67)
         out += headerMark
