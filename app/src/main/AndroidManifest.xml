@@ -3,9 +3,16 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
-    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="VS TV Remote" android:usesCleartextTraffic="false" android:allowBackup="false">
-        <activity android:name="com.myremote.app.MainActivity" android:exported="true">
-            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    <uses-permission android:name="android.permission.TRANSMIT_IR"/>
+    <uses-feature android:name="android.hardware.consumerir" android:required="false"/>
+    <!-- Cleartext is needed because Roku devices only speak plain HTTP on the local network. -->
+    <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="VS Remote"
+        android:usesCleartextTraffic="true" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
         </activity>
     </application>
 </manifest>

@@ -1,10 +1,11 @@
-package com.myremote.app.google.protocol
+// Adapted from CouchPilot (Apache-2.0), see LICENSE-THIRD-PARTY.md. Modified for this project.
+package studio.veneruso.remote.core.googletv
 
 import java.math.BigInteger
 import java.security.MessageDigest
 import java.security.interfaces.RSAPublicKey
 
-internal object PairingProtocol {
+object PairingProtocol {
     const val VERSION = 2
     const val OK = 200
     const val REQUEST = 10
@@ -72,9 +73,9 @@ internal object PairingProtocol {
     }
 }
 
-internal data class PairingMessage(val type: Int, val body: ByteArray)
+data class PairingMessage(val type: Int, val body: ByteArray)
 
-internal class PairingHandshake {
+class PairingHandshake {
     enum class Step { NEW, REQUESTED, OPTIONS_SENT, CONFIGURATION_SENT, CODE_REQUIRED, SECRET_SENT, COMPLETE }
     var step = Step.NEW
         private set

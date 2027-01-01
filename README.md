@@ -1,17 +1,24 @@
-# VS TV Remote
+# VS Remote
 
-Native Android remote for Google TV / Android TV, by Veneruso Studio.
+Telecomando universale per Android, di Veneruso Studio.
 
-## Features in this build
-- Discovers Android TV Remote v2 devices over mDNS (`_androidtvremote2._tcp.`).
-- Manual IP pairing.
-- Six-character TV PIN pairing over TLS with a client certificate stored in Android Keystore.
-- Pinned TLS identity for subsequent remote sessions.
-- D-pad, OK, Back, Home, Play/Pause, volume and reconnect controls.
-- Phone text field that sends supported characters as Android key events to the currently focused TV text field.
+| Dispositivo | Collegamento | Provato su un apparecchio vero |
+|---|---|---|
+| Google TV / Android TV | Wi-Fi, pairing con codice | No |
+| Roku | Wi-Fi | No |
+| TV Samsung e LG | Infrarossi (serve un telefono con emettitore) | No |
 
-## Build and testing
-The project builds a debug APK through GitHub Actions. Pairing and command behavior still need to be tested on the physical Saba Google TV; protocol implementation is adapted from CouchPilot (Apache-2.0), and no physical-device compatibility claim is made until that test succeeds.
+## Struttura
+- `core/`: logica Kotlin senza dipendenze Android (protocolli, codici infrarossi, test).
+- `app/`: interfaccia, ricerca in rete, certificati, hardware infrarossi.
 
-## Third-party notices
-The Google TV Remote v2 adapter is adapted from [CouchPilot](https://github.com/tzvika-por/CouchPilot), licensed under Apache License 2.0. See `LICENSE-THIRD-PARTY.md`.
+Per aggiungere un dispositivo: implementa `RemoteDriver`, aggiungi un `DeviceType`
+e collegalo in `RemoteViewModel`.
+
+## Compilazione
+GitHub Actions esegue i test e produce l'APK. In locale: `gradle :core:test assembleDebug`
+(Gradle 8.10, JDK 17, Android SDK 35).
+
+## Crediti
+Il protocollo Google TV è adattato da [CouchPilot](https://github.com/tzvika-por/CouchPilot),
+licenza Apache 2.0: vedi `LICENSE-THIRD-PARTY.md`.

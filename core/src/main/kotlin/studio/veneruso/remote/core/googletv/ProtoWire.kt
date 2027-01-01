@@ -1,4 +1,5 @@
-package com.myremote.app.google.protocol
+// Adapted from CouchPilot (Apache-2.0), see LICENSE-THIRD-PARTY.md. Modified for this project.
+package studio.veneruso.remote.core.googletv
 
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
@@ -6,7 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /** The small subset of protobuf wire types used by Android TV Remote Service v2. */
-internal object ProtoWire {
+object ProtoWire {
     const val MAX_FRAME = 64 * 1024
 
     fun varint(value: Long): ByteArray {
@@ -91,6 +92,6 @@ internal object ProtoWire {
     }
 }
 
-internal data class Field(val number: Int, val integer: Long?, val bytes: ByteArray?)
-internal fun List<Field>.number(id: Int): Long? = firstOrNull { it.number == id }?.integer
-internal fun List<Field>.data(id: Int): ByteArray? = firstOrNull { it.number == id }?.bytes
+data class Field(val number: Int, val integer: Long?, val bytes: ByteArray?)
+fun List<Field>.number(id: Int): Long? = firstOrNull { it.number == id }?.integer
+fun List<Field>.data(id: Int): ByteArray? = firstOrNull { it.number == id }?.bytes
