@@ -27,7 +27,7 @@ import javax.net.ssl.X509ExtendedKeyManager
 import javax.net.ssl.X509TrustManager
 import javax.security.auth.x500.X500Principal
 
-private const val ALIAS = "vs-remote-google-tv"
+private const val ALIAS = "vs-remote-google-tv-2"
 
 /** The private key never leaves the Android Keystore. */
 private object ClientIdentity : X509ExtendedKeyManager() {
@@ -36,10 +36,14 @@ private object ClientIdentity : X509ExtendedKeyManager() {
     val certificate: X509Certificate by lazy {
         if (!store.containsAlias(ALIAS)) {
             val now = System.currentTimeMillis()
-            val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN)
+            // TLS hands the Keystore pre-hashed or already padded data (PSS is done as a raw
+            // RSA operation), so the key must allow that too, or the handshake fails.
+            val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_DECRYPT)
                 .setKeySize(2048)
-                .setDigests(KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
-                .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
+                .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+                .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(false)
                 .setCertificateSubject(X500Principal("CN=VS Remote"))
                 .setCertificateSerialNumber(BigInteger.valueOf(now))
                 .setCertificateNotBefore(Date(now - 86_400_000L))
