@@ -2,34 +2,36 @@ name: Android debug APK
 on:
   push:
     branches: [ main ]
+  pull_request:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android command line tools
-        run: |
-          mkdir -p "$ANDROID_HOME/cmdline-tools"
-          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/android-tools.zip
-          mkdir -p /tmp/android-tools
-          unzip -q /tmp/android-tools.zip -d /tmp/android-tools
-          mv /tmp/android-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle --no-daemon :core:test assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: VS-TV-Remote-debug
+          name: VS-Remote-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish test release
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk VS-Remote.apk
+          tag="test-0.3.0-$GITHUB_RUN_NUMBER"
+          gh release create "$tag" VS-Remote.apk --target "$SHA" --prerelease \
+            --title "VS Remote 0.3.0 (prova $GITHUB_RUN_NUMBER)" \
+            --notes "Versione di prova, non ancora provata su apparecchi veri."
