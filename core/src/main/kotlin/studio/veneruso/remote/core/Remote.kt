@@ -11,8 +11,7 @@ enum class Key {
 enum class DeviceType(val label: String) {
     GOOGLE_TV("Google TV / Android TV (Wi-Fi)"),
     ROKU("Roku (Wi-Fi)"),
-    IR_SAMSUNG("TV Samsung (infrarossi)"),
-    IR_LG("TV LG (infrarossi)"),
+    INFRARED("Infrarossi: TV, condizionatori, ventilatori..."),
 }
 
 /**

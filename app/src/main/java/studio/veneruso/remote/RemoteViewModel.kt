@@ -16,10 +16,9 @@ import studio.veneruso.remote.core.DeviceType
 import studio.veneruso.remote.core.Key
 import studio.veneruso.remote.core.RemoteDriver
 import studio.veneruso.remote.core.googletv.GoogleTvDriver
-import studio.veneruso.remote.core.ir.IrDriver
-import studio.veneruso.remote.core.ir.IrProfiles
-import studio.veneruso.remote.core.ir.IrTransmitter
-import studio.veneruso.remote.core.ir.Nec
+import studio.veneruso.remote.core.ir.IrEncoder
+import studio.veneruso.remote.core.ir.IrLibrary
+import studio.veneruso.remote.core.ir.IrRemote
 import studio.veneruso.remote.core.roku.RokuDriver
 import kotlin.concurrent.thread
 
@@ -50,10 +49,50 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         get() = when (selected?.type) {
             DeviceType.GOOGLE_TV -> GoogleTvDriver.CODES.keys
             DeviceType.ROKU -> RokuDriver("").keys
-            DeviceType.IR_SAMSUNG -> IrProfiles.samsung.keys
-            DeviceType.IR_LG -> IrProfiles.lg.keys
-            null -> emptySet()
+            DeviceType.INFRARED, null -> emptySet()
         }
+
+    // Infrared database: category -> brand -> codes to try one by one.
+    val categories = app.assets.list("ir").orEmpty().map { it.removeSuffix(".tsv") }
+    var library by mutableStateOf(listOf<IrRemote>()); private set
+    private var libraryCategory = ""
+    private var toggle = false
+
+    fun loadCategory(category: String) {
+        if (category == libraryCategory) return
+        libraryCategory = category
+        library = emptyList()
+        execute {
+            val loaded = withContext(Dispatchers.IO) { readCategory(category) }
+            if (category == libraryCategory) library = loaded
+        }
+    }
+
+    private fun readCategory(category: String): List<IrRemote> =
+        getApplication<Application>().assets.open("ir/$category.tsv").bufferedReader()
+            .useLines { lines -> lines.mapNotNull(IrLibrary::parse).toList() }
+
+    /** The buttons of a saved infrared device. */
+    var buttons by mutableStateOf(mapOf<String, String>()); private set
+
+    fun saveInfrared(category: String, remote: IrRemote) {
+        save(SavedDevice(DeviceType.INFRARED, "${remote.brand} (${category.replace('_', ' ')})",
+            "$category/${remote.brand}/${remote.model}"))
+    }
+
+    fun transmit(code: String) {
+        sent = null
+        val frame = IrEncoder.encode(code, toggle)
+        toggle = !toggle
+        if (frame == null) { message = "Codice non leggibile"; return }
+        execute {
+            withContext(io) {
+                check(hasIr) { "Questo telefono non ha l'emettitore infrarossi" }
+                ir!!.transmit(frame.frequencyHz, frame.pattern)
+            }
+            sent = "Segnale infrarosso inviato (${++sentCount})"
+        }
+    }
 
     fun search() {
         found = emptyMap()
@@ -69,7 +108,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         if (type == DeviceType.GOOGLE_TV) pair(address, "Google TV $address")
-        else save(SavedDevice(type, if (network) "Roku $address" else type.label, if (network) address else ""))
+        else if (type == DeviceType.ROKU) save(SavedDevice(type, "Roku $address", address))
     }
 
     fun pair(host: String, name: String) {
@@ -107,6 +146,13 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         selected = device
         message = null
         sent = null
+        buttons = emptyMap()
+        if (device.type == DeviceType.INFRARED) execute {
+            val (category, brand, model) = device.host.split('/', limit = 3)
+            val found = withContext(Dispatchers.IO) { readCategory(category) }
+                .firstOrNull { it.brand == brand && it.model == model }
+            if (selected?.id == device.id) buttons = found?.buttons ?: emptyMap()
+        }
     }
 
     fun back() {
@@ -124,12 +170,7 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
 
     fun press(key: Key) {
         val device = selected ?: return
-        val infrared = device.type == DeviceType.IR_SAMSUNG || device.type == DeviceType.IR_LG
-        sent = null
-        execute {
-            withContext(io) { use(device) { it.send(key) } }
-            if (infrared) sent = "Segnale infrarosso inviato (${++sentCount})"
-        }
+        execute { withContext(io) { use(device) { it.send(key) } } }
     }
 
     fun type(text: String) {
@@ -154,17 +195,10 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun create(device: SavedDevice): RemoteDriver {
-        val transmitter = IrTransmitter { frequency, pattern ->
-            check(hasIr) { "Questo telefono non ha l'emettitore infrarossi" }
-            ir!!.transmit(frequency, pattern)
-        }
-        return when (device.type) {
-            DeviceType.GOOGLE_TV -> connectGoogleTv(device.host, device.pin)
-            DeviceType.ROKU -> RokuDriver(device.host)
-            DeviceType.IR_SAMSUNG -> IrDriver(IrProfiles.samsung, Nec::samsungRepeated, transmitter)
-            DeviceType.IR_LG -> IrDriver(IrProfiles.lg, Nec::lg, transmitter)
-        }
+    private fun create(device: SavedDevice): RemoteDriver = when (device.type) {
+        DeviceType.GOOGLE_TV -> connectGoogleTv(device.host, device.pin)
+        DeviceType.ROKU -> RokuDriver(device.host)
+        DeviceType.INFRARED -> error("I tasti a infrarossi non usano una connessione")
     }
 
     private fun closeDriver() {
